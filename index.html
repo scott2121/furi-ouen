@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0b12">
+<title>振って応援</title>
+<meta name="claude:search" content="スマホを振ると、振り方（左右・上下・突き・ひねり）に応じて太鼓や手拍子、シンセの音が鳴り、画面がチームカラーや音程の色に光るウェブアプリ。スポーツ応援モードとライブ（ペンライト）モードがあり、テンポやコンボ数も表示される。センサーが使えない環境ではタップやスワイプ、矢印キーで操作できる。応援グッズ、デジタルペンライト、シェイク楽器のような道具。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0b12;--ink:#fff;--dim:#b9b9c8;--line:#ffffff2e;--c1:#e60012;--acc:#ffd34d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Zen Kaku Gothic New",system-ui,-apple-system,"Hiragino Sans",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:#ffffff14;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#stage{position:fixed;inset:0;touch-action:none}
+#stage:focus{outline:none}
+#fx{position:absolute;inset:0;width:100%;height:100%;display:block}
+#top{position:fixed;top:0;left:0;right:0;display:flex;gap:8px;align-items:center;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));z-index:2;pointer-events:none}
+#top>*{pointer-events:auto}
+#top .sp{flex:1;pointer-events:none}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:#00000059}
+.seg button{border:0;background:none;padding:0 18px;font-weight:700}
+.seg button[aria-pressed=true]{background:#fff;color:#111}
+#center{position:fixed;left:16px;right:16px;top:50%;transform:translateY(-58%);text-align:center;pointer-events:none;z-index:1}
+#big{font:clamp(48px,min(19vw,22vh),150px)/1.05 "Dela Gothic One","Zen Kaku Gothic New",sans-serif;color:#fff;-webkit-text-stroke:3px #000;paint-order:stroke fill;text-shadow:0 4px 24px #0008;word-break:keep-all}
+#big.pop{animation:pop .22s ease-out}
+@keyframes pop{0%{transform:scale(1.25)}100%{transform:scale(1)}}
+#sub{margin-top:8px;font-size:17px;color:#fff;font-weight:700;text-shadow:0 0 3px #000,0 2px 10px #000}
+#bottom{position:fixed;left:0;right:0;bottom:0;z-index:2;padding:0 max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));pointer-events:none;background:linear-gradient(#0000,#000a 40%)}
+#stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center;padding-top:28px}
+#stats b{display:block;font:30px/1.1 "Dela Gothic One",sans-serif;font-variant-numeric:tabular-nums}
+#stats span{font-size:13px;color:var(--dim)}
+#meter{height:8px;border-radius:8px;background:#ffffff1f;margin:12px 0;overflow:hidden}
+#mbar{display:block;height:100%;width:0;background:var(--acc);border-radius:8px}
+#legend{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#legend li{border:1px solid var(--line);border-radius:12px;padding:6px 4px;text-align:center;font-size:13px;line-height:1.3;background:#0000004d;transition:background .12s,border-color .12s}
+#legend li i{display:block;width:14px;height:14px;border-radius:50%;margin:0 auto 4px;border:1px solid #fff6}
+#legend li b{display:block;font-size:15px}
+#legend li.on{background:#ffffff33;border-color:#fff}
+#legend li.off{opacity:.4}
+#status{margin:8px 0 0;font-size:13px;color:var(--dim);text-align:center;min-height:1.3em}
+#perm{display:block;margin:8px auto 0;pointer-events:auto;background:#fff;color:#111;font-weight:700;border:0}
+#perm[hidden],#fs[hidden]{display:none}
+.ov{position:fixed;inset:0;z-index:5;display:flex;align-items:flex-start;justify-content:center;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));background:radial-gradient(120% 80% at 50% 0%,#e6001233,#0b0b12 70%) #0b0b12;overflow-y:auto;-webkit-user-select:text;user-select:text}
+.ov[hidden]{display:none}
+.ov>.card{margin:auto 0}
+.card{width:100%;max-width:460px}
+.card h1{font:clamp(44px,13vw,64px)/1.05 "Dela Gothic One",sans-serif;margin:0 0 12px}
+.card p{margin:0 0 12px;color:var(--dim)}
+.card ul{margin:0 0 20px;padding-left:1.2em;color:var(--dim);font-size:15px}
+.card li{margin-bottom:6px}
+#go{width:100%;min-height:64px;font-size:22px;font-weight:700;background:#fff;color:#111;border:0}
+.demo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:16px 0 4px}
+.demo div{border-radius:12px;padding:10px 4px;text-align:center;font-size:13px;background:#ffffff12;border:1px solid var(--line)}
+.demo b{display:block;font:20px/1.2 "Dela Gothic One",sans-serif;margin-bottom:2px}
+.demo small{display:block;color:var(--dim);font-size:13px}
+.cap{font-size:13px;margin:0 0 14px!important}
+#sheet{background:#000000b3}
+#sheet>.card{margin:auto 0 0;background:#17171f;border:1px solid var(--line);border-radius:20px;padding:20px;max-width:520px}
+#sheet h2{margin:0 0 12px;font-size:22px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;border-bottom:1px solid var(--line)}
+.row label{font-weight:700}
+.row input[type=range]{width:55%;accent-color:var(--acc);min-height:44px}
+.row input[type=checkbox]{width:26px;height:26px;accent-color:var(--acc)}
+.row select{min-height:44px;font-size:16px;border-radius:10px;background:#ffffff14;border:1px solid var(--line);padding:0 10px}
+.row input[type=color]{width:52px;height:40px;border:0;padding:0;background:none}
+.pres{display:flex;flex-wrap:wrap;gap:8px;padding:12px 0}
+.pres button{display:flex;align-items:center;gap:6px;padding:0 12px;font-size:14px}
+.pres i{width:16px;height:16px;border-radius:50%;border:1px solid #fff6}
+.note{font-size:13px;color:var(--dim);margin:12px 0}
+#close{width:100%;margin-top:8px;background:#fff;color:#111;font-weight:700;border:0}
+@media (orientation:landscape) and (max-height:500px){#legend,#meter,#sub{display:none}#stats{padding-top:6px}#stats b{font-size:22px}}
+@media (prefers-reduced-motion:reduce){#big.pop{animation:none}#legend li{transition:none}}
+</style>
+</head>
+<body>
+<main id="stage" tabindex="-1" aria-label="振ってください。タップやスワイプ、矢印キーでも鳴らせます">
+  <canvas id="fx" aria-hidden="true"></canvas>
+</main>
+
+<header id="top">
+  <div class="seg" role="group" aria-label="モード">
+    <button id="m-cheer" aria-pressed="true">応援</button>
+    <button id="m-live" aria-pressed="false">ライブ</button>
+  </div>
+  <span class="sp"></span>
+  <button id="fs" hidden>全画面</button>
+  <button id="set-btn">設定</button>
+</header>
+
+<div id="center">
+  <div id="big">振って!</div>
+  <div id="sub">左右・上下・突き・ひねり</div>
+</div>
+
+<footer id="bottom">
+  <div id="stats">
+    <div><b id="bpm">—</b><span>テンポ（BPM）</span></div>
+    <div><b id="combo">0</b><span>コンボ</span></div>
+    <div><b id="lvl">0</b><span>強さ</span></div>
+  </div>
+  <div id="meter"><i id="mbar"></i></div>
+  <ul id="legend"></ul>
+  <p id="status" role="status"></p>
+  <button id="perm" hidden>センサーを許可</button>
+</footer>
+
+<section class="ov" id="intro" role="dialog" aria-modal="true" aria-labelledby="intro-h">
+  <div class="card">
+    <h1 id="intro-h">振って応援</h1>
+    <p>スマホを振ると、振り方で音と色が変わります。スタンドでもライブ会場でも使えます。</p>
+    <div class="demo" id="demo"></div>
+    <p class="cap">上が応援モード、下がライブモードの音。突きは画面の向きに前後、ひねりはドアノブを回すように手首を回します。</p>
+    <ul>
+      <li>ストラップを付けるか、しっかり握って振ってください。まわりの人との距離にも気をつけて。</li>
+      <li>iPhone では「動作と方向へのアクセス」の確認が出たら「許可」を選んでください。消音モードだと音が出ないことがあります。</li>
+      <li>ライブ会場では「設定」で音をオフにすると、光だけのペンライトになります。</li>
+    </ul>
+    <button id="go">はじめる</button>
+  </div>
+</section>
+
+<section class="ov" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheet-h">
+  <div class="card">
+    <h2 id="sheet-h">設定</h2>
+    <div class="row"><label for="snd">音を出す</label><input type="checkbox" id="snd"></div>
+    <div class="row"><label for="vol">音量</label><input type="range" id="vol" min="0" max="1" step="0.05"></div>
+    <div class="row"><label for="sens">感度</label><input type="range" id="sens" min="0" max="1" step="0.05"></div>
+    <div class="row"><label for="flash">光の強さ</label>
+      <select id="flash"><option value="hi">強い</option><option value="mid">ふつう</option><option value="lo">控えめ</option></select></div>
+    <div class="row"><label for="vib">振動（Android）</label><input type="checkbox" id="vib"></div>
+    <div class="row"><label for="c1">チームカラー 1</label><input type="color" id="c1"></div>
+    <div class="row"><label for="c2">チームカラー 2</label><input type="color" id="c2"></div>
+    <div class="pres" id="pres"></div>
+    <p class="note">強い点滅は1秒に3回までに抑え、それより速く振ったときは光を弱めます。光に敏感な方は「控えめ」にしてください。</p>
+    <button id="close">閉じる</button>
+  </div>
+</section>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const KEY = 'furi-ouen-v1';
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+const FLASH_MUL = {hi: 1, mid: 0.7, lo: 0.3};
+const FLASH_CAP = {hi: 0.12, mid: 0.1, lo: 0.05};
+const S = {mode:'cheer', sound:true, vol:0.8, sens:0.5, flash:'mid', flashSet:false, vib:true, c1:'#e60012', c2:'#ffffff'};
+try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+const tidy = () => {
+  if (!(S.flash in FLASH_MUL)) S.flash = 'mid';
+  if (!S.flashSet && RM.matches) S.flash = 'lo';
+  for (const k of ['vol', 'sens']) if (!(S[k] >= 0 && S[k] <= 1)) S[k] = 0.5;
+  for (const k of ['c1', 'c2']) if (!/^#[0-9a-f]{6}$/i.test(S[k])) S[k] = k === 'c1' ? '#e60012' : '#ffffff';
+};
+tidy();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+const PRESETS = [['赤と白','#e60012','#ffffff'],['青と白','#0057b8','#ffffff'],['黄と黒','#ffd400','#111111'],['緑と白','#00a95c','#ffffff'],['橙と黒','#ff6a00','#111111'],['紫と金','#6a2c91','#d4af37']];
+const NOTE_NAMES = ['ド','レ','ミ','ソ','ラ'];
+const SCALE = [0,2,4,7,9];
+const KINDS = ['side','vert','thrust','twist'];
+const G = {
+  side:   {name:'左右', cheer:['ドン!','太鼓'],     live:['シンセ','シンセ']},
+  vert:   {name:'上下', cheer:['パン!','手拍子'],   live:['コード','コード']},
+  thrust: {name:'突き', cheer:['パフッ!','ホーン'], live:['ドゥン','キック']},
+  twist:  {name:'ひねり', cheer:['ジャーン!','シンバル'], live:['シュワー','スイープ']}
+};
+
+/* ---------- colour helpers ---------- */
+const hex2rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+const hsl2rgb = (h, s, l) => { const a = s * Math.min(l, 1 - l), f = n => { const k = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }; return [f(0), f(8), f(4)]; };
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const css = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const BG = hex2rgb('#0b0b12');
+
+/* ---------- state ---------- */
+let noteIdx = 7;               // 0..9 across two octaves of the pentatonic scale
+let tiltSmooth = 0.2;
+const hits = [];
+let combo = 0, lastHit = 0;
+let sensorLive = false, noGyro = false;
+let sensorMsg = '', audioMsg = '';
+const status = $('status');
+const setStatus = () => { status.textContent = audioMsg || sensorMsg; };
+
+const noteMidi = i => 60 + Math.floor(i / 5) * 12 + SCALE[i % 5];
+const noteHue = i => (i * 36) % 360;
+const kindColor = k => {
+  if (S.mode === 'live') return hsl2rgb(noteHue(noteIdx), 1, 0.55);
+  if (k === 'side') return hex2rgb(S.c1);
+  if (k === 'vert') return hex2rgb(S.c2);
+  if (k === 'thrust') return [255, 255, 255];
+  return hex2rgb(S.c1);
+};
+
+/* ---------- audio ---------- */
+let ac = null, master = null, noise = null;
+function initAudio() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  if (!ac) {
+    const C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return;
+    try { ac = new C({latencyHint: 'interactive'}); } catch (e) { ac = new C(); }
+    const comp = ac.createDynamicsCompressor();
+    comp.threshold.value = -12; comp.ratio.value = 8; comp.attack.value = 0.002; comp.release.value = 0.15;
+    master = ac.createGain();
+    master.gain.value = S.vol;
+    master.connect(comp); comp.connect(ac.destination);
+    const len = ac.sampleRate * 2;
+    noise = ac.createBuffer(1, len, ac.sampleRate);
+    const d = noise.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    // unlock on iOS: play one silent sample inside the gesture
+    const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 1, ac.sampleRate); s.connect(ac.destination); s.start(0);
+    ac.onstatechange = () => {
+      audioMsg = ac.state === 'running' || !S.sound ? '' : '画面をタップすると音が戻ります';
+      setStatus();
+    };
+  }
+  if (ac.state !== 'running') ac.resume().catch(() => {});
+}
+// any touch or click can bring sound back after a call, the lock screen or a tab switch
+const unlock = () => { if (ac && ac.state !== 'running') ac.resume().catch(() => {}); };
+document.addEventListener('touchend', unlock, {passive: true});
+document.addEventListener('click', unlock);
+
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+function gainEnv(t, peak, att, dec) {
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + att);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + att + dec);
+  g.connect(master);
+  return g;
+}
+function tone(type, f, t, dur, dest) { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.connect(dest); o.start(t); o.stop(t + dur + 0.05); return o; }
+function noiseThru(t, dur, filters, dest) {
+  const s = ac.createBufferSource(); s.buffer = noise;
+  let node = s;
+  for (const f of filters) { node.connect(f); node = f; }
+  node.connect(dest);
+  const len = dur + 0.05;
+  s.start(t, Math.random() * Math.max(0, noise.duration - len), len);
+  return s;
+}
+function biq(type, f, q = 1) { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; }
+
+const SND = {
+  drum(v, t) {
+    const g = gainEnv(t, 0.5 + 0.5 * v, 0.004, 0.5);
+    const o = tone('sine', 160, t, 0.55, g); o.frequency.exponentialRampToValueAtTime(46, t + 0.3);
+    const g2 = gainEnv(t, 0.15 + 0.3 * v, 0.002, 0.06);
+    noiseThru(t, 0.08, [biq('lowpass', 1500)], g2);
+  },
+  clap(v, t) {
+    [0, 0.011, 0.023].forEach((o, i) => { const g = gainEnv(t + o, 0.35 + 0.5 * v, 0.001, i === 2 ? 0.16 : 0.01); noiseThru(t + o, 0.2, [biq('bandpass', 1300, 0.9)], g); });
+  },
+  horn(v, t) {
+    const lp = biq('lowpass', 400, 2);
+    lp.frequency.setValueAtTime(400, t); lp.frequency.exponentialRampToValueAtTime(900 + 2600 * v, t + 0.05); lp.frequency.exponentialRampToValueAtTime(500, t + 0.4);
+    const g = gainEnv(t, 0.22 + 0.25 * v, 0.02, 0.42); lp.connect(g);
+    [233.08, 293.66, 349.23, 466.16].forEach(f => { tone('sawtooth', f, t, 0.45, lp); tone('sawtooth', f * 1.006, t, 0.45, lp); });
+  },
+  cymbal(v, t) {
+    const g = gainEnv(t, 0.3 + 0.35 * v, 0.003, 0.5 + 1.0 * v);
+    noiseThru(t, 1.6, [biq('highpass', 5200), biq('peaking', 8000, 1)], g);
+    const g2 = gainEnv(t, 0.05 + 0.05 * v, 0.002, 0.4);
+    [3.13, 4.17, 5.43, 6.79].forEach(r => tone('square', 380 * r, t, 0.45, g2));
+  },
+  pluck(m, v, t) {
+    const lp = biq('lowpass', 300, 4);
+    lp.frequency.setValueAtTime(600 + 5000 * v, t); lp.frequency.exponentialRampToValueAtTime(300, t + 0.35);
+    const g = gainEnv(t, 0.25 + 0.3 * v, 0.004, 0.55); lp.connect(g);
+    const f = mtof(m); tone('sawtooth', f, t, 0.6, lp); tone('triangle', f * 2.003, t, 0.6, lp);
+  },
+  chord(m, v, t) {
+    const lp = biq('lowpass', 900 + 3000 * v, 1); const g = gainEnv(t, 0.18 + 0.2 * v, 0.012, 0.7); lp.connect(g);
+    [0, 7, 12, 16].forEach(iv => { tone('sawtooth', mtof(m + iv - 12), t, 0.75, lp); tone('sawtooth', mtof(m + iv - 12) * 1.005, t, 0.75, lp); });
+  },
+  kick(m, v, t) {
+    const g = gainEnv(t, 0.6 + 0.4 * v, 0.003, 0.35);
+    const o = tone('sine', 140, t, 0.4, g); o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
+    const gb = gainEnv(t, 0.2 + 0.2 * v, 0.01, 0.4);
+    tone('triangle', mtof(m - 24), t, 0.45, gb);
+  },
+  sweep(m, v, t) {
+    const bp = biq('bandpass', 300, 3);
+    bp.frequency.setValueAtTime(300, t); bp.frequency.exponentialRampToValueAtTime(3000 + 6000 * v, t + 0.55);
+    const g = gainEnv(t, 0.3 + 0.35 * v, 0.25, 0.4);
+    noiseThru(t, 0.7, [bp], g);
+  }
+};
+function playHit(kind, v, retried = false) {
+  if (!S.sound || !ac || S.vol <= 0) return;
+  if (ac.state !== 'running') {
+    // a stalled clock would pile every hit onto one instant: wait for resume, drop the hit if it comes late
+    if (!retried) { const t0 = performance.now(); ac.resume().then(() => { if (performance.now() - t0 < 250) playHit(kind, v, true); }).catch(() => {}); }
+    return;
+  }
+  const t = ac.currentTime + 0.005;
+  try {
+    if (S.mode === 'cheer') ({side: SND.drum, vert: SND.clap, thrust: SND.horn, twist: SND.cymbal})[kind](v, t);
+    else { const m = noteMidi(noteIdx); ({side: SND.pluck, vert: SND.chord, thrust: SND.kick, twist: SND.sweep})[kind](m, v, t); }
+  } catch (e) {}
+}
+function fanfare() {
+  if (!S.sound || !ac || ac.state !== 'running' || S.vol <= 0) return;
+  const t = ac.currentTime + 0.01;
+  const base = S.mode === 'live' ? noteMidi(noteIdx) : 58;
+  [0, 4, 7, 12].forEach((iv, i) => SND.pluck(base + iv, 0.8, t + i * 0.09));
+}
+
+/* ---------- visuals (drawn only while something changes) ---------- */
+const cv = $('fx'), cx = cv.getContext('2d');
+let W = 0, H = 0, running = false, lastT = 0;
+const fit = () => { const d = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = Math.round(W * d); cv.height = Math.round(H * d); cx.setTransform(d, 0, 0, d, 0, 0); kick(); };
+const fx = [];
+let flashA = 0, flashC = [255, 255, 255], glow = 0;
+const flashTimes = [];
+function kick() { if (!running) { running = true; lastT = performance.now(); requestAnimationFrame(draw); } }
+// returns true when this hit is over the 3-strong-flashes-per-second budget
+function flash(c, v) {
+  const now = performance.now();
+  while (flashTimes.length && now - flashTimes[0] > 1000) flashTimes.shift();
+  const limited = flashTimes.length >= 3;
+  let a = (0.45 + 0.55 * v) * FLASH_MUL[S.flash];
+  if (limited) a = Math.min(a, FLASH_CAP[S.flash]); else flashTimes.push(now);
+  flashA = Math.max(flashA, a); flashC = c;
+  return limited;
+}
+function draw(t) {
+  running = false;   // if anything below throws, the next kick() restarts the loop
+  const dt = Math.min(0.1, Math.max(0, (t - lastT) / 1000)); lastT = t;
+  const mul = FLASH_MUL[S.flash];
+  let base;
+  if (S.mode === 'live') base = mix(BG, hsl2rgb(noteHue(noteIdx), 1, 0.5), 0.32 + 0.25 * glow * mul);
+  else base = mix(BG, hex2rgb(S.c1), 0.16 + 0.2 * glow * mul);
+  cx.globalAlpha = 1; cx.fillStyle = css(base); cx.fillRect(0, 0, W, H);
+  if (flashA > 0.01) { cx.fillStyle = css(flashC, flashA); cx.fillRect(0, 0, W, H); }
+  flashA *= Math.pow(0.002, dt);
+  glow *= Math.pow(0.04, dt);
+  for (let i = fx.length - 1; i >= 0; i--) {
+    const e = fx[i], p = Math.max(0, (t - e.t0) / e.dur);   // a frame's timestamp can precede the hit
+    if (p >= 1) { fx.splice(i, 1); continue; }
+    if (RM.matches) continue;     // reduced motion: no moving shapes, the colour flash is enough
+    const a = Math.max(0, (1 - p) * (0.5 + 0.5 * e.v) * mul * e.m);
+    cx.fillStyle = cx.strokeStyle = css(e.c, a);
+    if (e.k === 'side') {
+      const bw = W * 0.35, x = e.dir > 0 ? -bw + p * (W + bw) : W - p * (W + bw);
+      cx.fillRect(x, 0, bw, H);
+    } else if (e.k === 'vert') {
+      const bh = H * 0.3, y = e.dir > 0 ? -bh + p * (H + bh) : H - p * (H + bh);
+      cx.fillRect(0, y, W, bh);
+    } else if (e.k === 'thrust') {
+      cx.lineWidth = 6 + 40 * (1 - p);
+      cx.beginPath(); cx.arc(W / 2, H / 2, p * Math.hypot(W, H) * 0.55, 0, Math.PI * 2); cx.stroke();
+    } else {
+      // turns less than one gap between wedges, so each spot on screen is crossed at most once
+      cx.save(); cx.translate(W / 2, H / 2); cx.rotate(e.dir * p * Math.PI / 8);
+      const R = Math.hypot(W, H);
+      for (let s = 0; s < 8; s++) { cx.beginPath(); cx.moveTo(0, 0); cx.arc(0, 0, R, s * Math.PI / 4, s * Math.PI / 4 + Math.PI / 10); cx.closePath(); cx.fill(); }
+      cx.restore();
+    }
+  }
+  if (fx.length || flashA > 0.01 || glow > 0.003) { running = true; requestAnimationFrame(draw); }
+}
+const roFx = new ResizeObserver(fit); roFx.observe(cv);
+
+/* ---------- HUD ---------- */
+const big = $('big'), sub = $('sub');
+function renderLegend() {
+  const m = S.mode;
+  $('legend').innerHTML = KINDS.map((k, i) => {
+    const c = m === 'live' ? css(hsl2rgb((noteHue(noteIdx) + i * 30) % 360, 1, 0.55)) : css(kindColor(k));
+    return `<li id="lg-${k}"${k === 'twist' && noGyro ? ' class="off"' : ''}><i style="background:${c}"></i><b>${G[k].name}</b>${G[k][m][1]}</li>`;
+  }).join('');
+}
+$('demo').innerHTML = KINDS.map(k => `<div><b>${G[k].name}</b>${G[k].cheer[1]}<small>${G[k].live[1]}</small></div>`).join('');
+const noteLabel = () => NOTE_NAMES[noteIdx % 5] + '♪';
+function setMode(m) {
+  S.mode = m; save();
+  $('m-cheer').setAttribute('aria-pressed', m === 'cheer');
+  $('m-live').setAttribute('aria-pressed', m === 'live');
+  document.documentElement.style.setProperty('--acc', m === 'live' ? '#7cf3ff' : '#ffd34d');
+  renderLegend();
+  big.textContent = m === 'live' ? noteLabel() : '振って!';
+  sub.textContent = m === 'live' ? '傾きで音の高さ、振り方で音色が変わる' : '左右・上下・突き・ひねり';
+  kick();
+}
+function noteChanged() {
+  if (performance.now() - lastHit > 400) big.textContent = noteLabel();
+  renderLegend(); kick();
+}
+let legendTimer = 0;
+function showHit(kind, v) {
+  const m = S.mode;
+  big.textContent = m === 'live' ? NOTE_NAMES[noteIdx % 5] + (kind === 'vert' ? '♫' : '♪') : G[kind].cheer[0];
+  if (!RM.matches) { big.classList.remove('pop'); void big.offsetWidth; big.classList.add('pop'); }
+  sub.textContent = `${G[kind].name} ・ ${G[kind][m][1]}`;
+  const pct = Math.round(v * 100);
+  $('lvl').textContent = pct;
+  $('mbar').style.width = pct + '%';
+  document.querySelectorAll('#legend li').forEach(li => li.classList.toggle('on', li.id === 'lg-' + kind));
+  clearTimeout(legendTimer);
+  legendTimer = setTimeout(() => document.querySelectorAll('#legend li').forEach(li => li.classList.remove('on')), 300);
+}
+function updateTempo(now) {
+  if (now - lastHit < 1000) combo++; else combo = 1;
+  lastHit = now;
+  hits.push(now);
+  while (hits.length > 7) hits.shift();
+  const iv = [];
+  for (let i = 1; i < hits.length; i++) { const d = hits[i] - hits[i - 1]; if (d < 1500) iv.push(d); }
+  if (iv.length >= 2) {
+    iv.sort((a, b) => a - b);
+    $('bpm').textContent = Math.round(60000 / iv[Math.floor(iv.length / 2)]);
+  }
+  $('combo').textContent = combo;
+  if (combo % 10 === 0) setTimeout(fanfare, 120);
+}
+setInterval(() => {
+  const now = performance.now();
+  if (now - lastHit > 2500) { $('bpm').textContent = '—'; if (combo) { combo = 0; $('combo').textContent = 0; } }
+  if (now - lastHit > 600) $('mbar').style.width = '0%';
+}, 500);
+
+/* ---------- a hit ---------- */
+function fire(kind, v, dir = 1) {
+  v = Math.max(0, Math.min(1, v));
+  const now = performance.now();
+  const c = kindColor(kind);
+  playHit(kind, v);
+  const limited = flash(c, v);
+  glow = Math.min(1, glow + (limited ? 0.05 : 0.4 + 0.4 * v));
+  fx.push({k: kind, v, c, m: limited ? 0.2 : 1, dir: dir < 0 ? -1 : 1, t0: now, dur: kind === 'twist' ? 600 : 450});
+  if (fx.length > 24) fx.shift();
+  showHit(kind, v);
+  updateTempo(now);
+  kick();
+  if (S.vib && navigator.vibrate) { try { navigator.vibrate(15 + Math.round(35 * v)); } catch (e) {} }
+}
+
+/* ---------- motion sensing ---------- */
+const grav = [0, 0, 0]; let gravInit = false;
+let armed = true, capturing = false, capEnd = 0, peak = null, lastFire = 0;
+const thresh = () => 22 - S.sens * 14;        // m/s² of linear acceleration
+const twistTh = () => 700 - S.sens * 450;     // deg/s around the phone's long axis
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const unit = v => { const n = Math.hypot(v[0], v[1], v[2]); return n > 1e-6 ? v.map(x => x / n) : null; };
+function onMotion(e) {
+  const g = e.accelerationIncludingGravity, a = e.acceleration, r = e.rotationRate;
+  const haveG = g && g.x != null, haveA = a && a.x != null;
+  if (!haveG && !haveA) return;
+  if (!sensorLive) {
+    sensorLive = true;
+    noGyro = !(r && r.beta != null);
+    if (noGyro) renderLegend();
+  }
+  const now = performance.now();
+  let lin;
+  if (haveG) {
+    // when the OS gives linear acceleration, gravity is exact (g − a); otherwise low-pass
+    const gs = haveA ? [g.x - a.x, g.y - a.y, g.z - a.z] : [g.x, g.y, g.z];
+    if (!gravInit) { grav[0] = gs[0]; grav[1] = gs[1]; grav[2] = gs[2]; gravInit = true; }
+    const k = haveA ? 0.3 : 0.08;
+    for (let i = 0; i < 3; i++) grav[i] += (gs[i] - grav[i]) * k;
+    lin = haveA ? [a.x, a.y, a.z] : [g.x - grav[0], g.y - grav[1], g.z - grav[2]];
+  } else lin = [a.x, a.y, a.z];
+  const linMag = Math.hypot(lin[0], lin[1], lin[2]);
+  const th = thresh();
+
+  // live mode: tilt picks the note, only while the phone is held still, with hysteresis
+  if (haveG && S.mode === 'live' && linMag < th * 0.4 && now - lastFire > 300) {
+    const gm = Math.hypot(grav[0], grav[1], grav[2]) || 1;
+    const tilt = Math.acos(Math.min(1, Math.abs(grav[1]) / gm)) / (Math.PI / 2);   // 0 upright, 1 flat
+    tiltSmooth += (tilt - tiltSmooth) * 0.15;
+    const f = (1 - tiltSmooth) * 9;
+    if (Math.abs(f - noteIdx) > 0.65) { noteIdx = Math.max(0, Math.min(9, Math.round(f))); noteChanged(); }
+  }
+
+  // twist = rotation around the long (y) axis = rotationRate.beta, and it must dominate the other two axes
+  const rx = Math.abs(r?.alpha || 0), ry = Math.abs(r?.beta || 0), rz = Math.abs(r?.gamma || 0);
+  const twRate = ry > 1.5 * Math.max(rx, rz) ? ry : 0;
+  const twistEq = twRate / twistTh() * th;     // scaled so that twistEq > th exactly when twRate > twistTh
+  const trig = Math.max(linMag, twistEq);
+
+  if (capturing) {
+    if (linMag > peak.lm) { peak.lm = linMag; peak.v = lin.slice(); }
+    if (twistEq > peak.tw) peak.tw = twistEq;
+    if (now >= capEnd) { capturing = false; classify(peak, th); }
+    return;
+  }
+  if (!armed && trig < th * 0.55 && now - lastFire > 110) armed = true;
+  if (armed && trig > th && now - lastFire > 110) {
+    armed = false; capturing = true; capEnd = now + 50;
+    peak = {lm: linMag, v: lin.slice(), tw: twistEq, g: gravInit ? unit(grav) : null};
+  }
+}
+// classify in a gravity-referenced frame so the result does not depend on how the phone is tilted
+function classify(p, th) {
+  lastFire = performance.now();
+  const L = p.v;
+  let s, vv, f;
+  if (p.g) {
+    const gh = p.g;
+    vv = dot(L, gh);
+    const h = L.map((x, i) => x - vv * gh[i]);
+    // horizontal "side" axis: device x projected onto the horizontal plane (device y in landscape)
+    let ax = [1 - gh[0] * gh[0], -gh[0] * gh[1], -gh[0] * gh[2]];
+    if (Math.hypot(ax[0], ax[1], ax[2]) < 0.35) ax = [-gh[1] * gh[0], 1 - gh[1] * gh[1], -gh[1] * gh[2]];
+    ax = unit(ax) || [1, 0, 0];
+    s = dot(h, ax);
+    f = Math.hypot(h[0] - s * ax[0], h[1] - s * ax[1], h[2] - s * ax[2]);
+  } else { s = L[0]; vv = L[1]; f = Math.abs(L[2]); }
+  const as = Math.abs(s), av = Math.abs(vv);
+  const mx = Math.max(as, av, f);
+  const top = Math.max(mx, p.tw);
+  const v = (top - th) / (th * 1.6) + 0.15;
+  if (p.tw > mx * 1.1) fire('twist', v, 1);
+  else if (as === mx) fire('side', v, s >= 0 ? 1 : -1);
+  else if (av === mx) fire('vert', v, vv >= 0 ? -1 : 1);
+  else fire('thrust', v, 1);
+}
+
+/* ---------- touch / keyboard fallback ---------- */
+const stage = $('stage');
+let ptr = null;
+stage.addEventListener('pointerdown', e => {
+  initAudio(); stage.focus({preventScroll: true});
+  ptr = {x: e.clientX, y: e.clientY, t: performance.now(), path: 0, lx: e.clientX, ly: e.clientY};
+  if (S.mode === 'live' && !sensorLive) { noteIdx = Math.max(0, Math.min(9, Math.round((1 - e.clientY / (H || innerHeight)) * 9))); noteChanged(); }
+});
+stage.addEventListener('pointermove', e => {
+  if (!ptr) return;
+  ptr.path += Math.hypot(e.clientX - ptr.lx, e.clientY - ptr.ly); ptr.lx = e.clientX; ptr.ly = e.clientY;
+});
+stage.addEventListener('pointerup', e => {
+  if (!ptr) return;
+  const dx = e.clientX - ptr.x, dy = e.clientY - ptr.y, d = Math.hypot(dx, dy), dt = Math.max(16, performance.now() - ptr.t);
+  const speed = d / dt;   // px per ms
+  let kind, dir = 1, v;
+  if (d < 24 && ptr.path < 60) { kind = 'thrust'; v = 0.75; }
+  else if (ptr.path > d * 1.8 && ptr.path > 120) { kind = 'twist'; v = Math.min(1, ptr.path / 600); }
+  else if (Math.abs(dx) > Math.abs(dy)) { kind = 'side'; dir = Math.sign(dx); v = speed / 2.5; }
+  else { kind = 'vert'; dir = Math.sign(dy); v = speed / 2.5; }
+  ptr = null;
+  fire(kind, 0.3 + 0.7 * Math.min(1, v), dir);
+});
+stage.addEventListener('pointercancel', () => { ptr = null; });
+const KEYMAP = {ArrowLeft: ['side', -1], ArrowRight: ['side', 1], ArrowUp: ['vert', -1], ArrowDown: ['vert', 1], ' ': ['thrust', 1], t: ['twist', 1], T: ['twist', 1]};
+addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('sheet').hidden) { closeSheet(); return; }
+  if (!$('sheet').hidden || !$('intro').hidden || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+  const tag = document.activeElement?.tagName || '';
+  if (/INPUT|SELECT|TEXTAREA/.test(tag)) return;
+  if (tag === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
+  if (S.mode === 'live' && !sensorLive && /^[0-9]$/.test(e.key)) { noteIdx = (+e.key + 9) % 10; noteChanged(); return; }
+  const k = KEYMAP[e.key];
+  if (!k) return;
+  e.preventDefault(); initAudio();
+  fire(k[0], 0.7, k[1]);
+});
+
+/* ---------- start ---------- */
+let wake = null;
+async function keepAwake() { try { if ('wakeLock' in navigator && document.visibilityState === 'visible') wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $('intro').hidden) keepAwake(); });
+const setInert = on => ['stage', 'top', 'center', 'bottom'].forEach(id => { $(id).inert = on; });
+let listening = false;
+function startSensors() {
+  if (!listening) { addEventListener('devicemotion', onMotion); listening = true; }
+  sensorMsg = 'センサーを確認しています…'; setStatus();
+  setTimeout(() => {
+    sensorMsg = !sensorLive ? 'センサーが見つからないため、タップ・スワイプ・矢印キーで鳴らせます'
+      : noGyro ? 'センサー動作中。この端末はひねりを検出できません（円を描くスワイプで鳴らせます）'
+      : 'センサー動作中。振ってみよう';
+    setStatus();
+  }, 1500);
+}
+function permDenied() {
+  sensorMsg = 'モーションの許可がありません。下のボタンを押すか、タブを閉じて開き直してください。いまはタップ・スワイプで鳴らせます';
+  setStatus(); $('perm').hidden = false;
+}
+const needPerm = () => window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function';
+$('go').addEventListener('click', () => {
+  initAudio();
+  // requestPermission must be the first async call inside the tap
+  const p = needPerm() ? DeviceMotionEvent.requestPermission().catch(() => 'denied') : Promise.resolve('granted');
+  $('intro').hidden = true; setInert(false);
+  keepAwake();
+  stage.focus({preventScroll: true});
+  p.then(perm => {
+    if (!window.DeviceMotionEvent || !window.isSecureContext) { sensorMsg = 'センサーを使うには https で開いてください。いまはタップ・スワイプで鳴らせます'; setStatus(); return; }
+    if (perm !== 'granted') { permDenied(); return; }
+    startSensors();
+  });
+});
+$('perm').addEventListener('click', () => {
+  if (!needPerm()) return;
+  DeviceMotionEvent.requestPermission().then(perm => {
+    if (perm === 'granted') { $('perm').hidden = true; startSensors(); } else permDenied();
+  }).catch(permDenied);
+});
+
+/* ---------- settings ---------- */
+const fields = ['snd', 'vol', 'sens', 'flash', 'vib', 'c1', 'c2'];
+const keyOf = {snd: 'sound', vol: 'vol', sens: 'sens', flash: 'flash', vib: 'vib', c1: 'c1', c2: 'c2'};
+function fillForm() {
+  for (const id of fields) { const el = $(id), v = S[keyOf[id]]; if (el.type === 'checkbox') el.checked = !!v; else el.value = v; }
+}
+function readField(id) {
+  const el = $(id);
+  S[keyOf[id]] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.value;
+  if (id === 'flash') S.flashSet = true;
+  if (master) master.gain.value = S.vol;
+  if (id === 'snd') { if (S.sound) initAudio(); audioMsg = ''; setStatus(); }
+  document.documentElement.style.setProperty('--c1', S.c1);
+  save(); renderLegend(); kick();
+}
+for (const id of fields) { $(id).addEventListener('input', () => readField(id)); $(id).addEventListener('change', () => readField(id)); }
+$('pres').innerHTML = PRESETS.map((p, i) => `<button type="button" data-i="${i}"><i style="background:${p[1]}"></i><i style="background:${p[2]}"></i>${p[0]}</button>`).join('');
+$('pres').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const p = PRESETS[+b.dataset.i]; S.c1 = p[1]; S.c2 = p[2]; fillForm(); save(); renderLegend();
+  document.documentElement.style.setProperty('--c1', S.c1);
+  initAudio(); fire('side', 0.6, 1);
+});
+function openSheet() { fillForm(); $('sheet').hidden = false; setInert(true); $('close').focus(); }
+function closeSheet() { $('sheet').hidden = true; setInert(false); $('set-btn').focus(); }
+$('set-btn').addEventListener('click', openSheet);
+$('close').addEventListener('click', closeSheet);
+$('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSheet(); });
+$('m-cheer').addEventListener('click', () => setMode('cheer'));
+$('m-live').addEventListener('click', () => setMode('live'));
+const fsEl = document.documentElement;
+if (fsEl.requestFullscreen || fsEl.webkitRequestFullscreen) {
+  $('fs').hidden = false;
+  $('fs').addEventListener('click', () => {
+    try {
+      if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else { const p = (fsEl.requestFullscreen || fsEl.webkitRequestFullscreen).call(fsEl); if (p && p.catch) p.catch(() => {}); }
+    } catch (e) {}
+  });
+}
+
+/* ---------- boot ---------- */
+const hot = window.claude?.hot;
+const boot = d => {
+  if (d && typeof d === 'object') Object.assign(S, d);
+  tidy(); fillForm();
+  document.documentElement.style.setProperty('--c1', S.c1);
+  setMode(S.mode === 'live' ? 'live' : 'cheer');
+  if (!$('intro').hidden) { setInert(true); $('go').focus(); }
+};
+hot?.snapshot?.(() => S);
+if (hot?.ready) hot.ready(boot); else boot(hot?.data);
+}
+</script>
+</body>
+</html>
