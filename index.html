@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0b12">
 <title>振って応援</title>
-<meta name="claude:search" content="スマホを振ると、振り方（左右・上下・突き・ひねり）に応じて太鼓フレーズや手拍子、ファンファーレ、シンセの和音などの音が鳴り、画面がチームカラーや音程の色に光るウェブアプリ。振り方ごとに音・光の動き・色を選んでカスタムできる。スポーツ応援モードとライブ（ペンライト）モードがあり、テンポやコンボ数も表示される。センサーが使えない環境ではタップやスワイプ、矢印キーで操作できる。応援グッズ、デジタルペンライト、シェイク楽器のような道具。">
+<meta name="claude:search" content="スマホを振ると、振り方（左右・上下・突き・ひねり）に応じて太鼓フレーズや手拍子、ファンファーレ、シンセの和音などの音が鳴り、画面がチームカラーや音程の色に光るウェブアプリ。振り方ごとに音・光の動き・色を選んでカスタムできる。スポーツ応援モードとライブ（ペンライト）モードがあり、見た目はふつう・ネオン全開のドパミン・傾けると虹色に光るポリクローム（ホログラム風）から選べ、キラキラの演出もある。テンポやコンボ数も表示される。センサーが使えない環境ではタップやスワイプ、矢印キーで操作できる。応援グッズ、デジタルペンライト、シェイク楽器のような道具。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
@@ -90,8 +90,21 @@ select{min-height:44px;font-size:16px;border-radius:10px;background:#26262f;bord
 @media(max-width:480px){.g-f{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.g-f>div:first-child{grid-column:1/-1}}
 #reset{width:100%;margin-top:12px;font-size:14px}
 #close{width:100%;margin-top:16px;background:#fff;color:#111;font-weight:700;border:0}
+html[data-look] #big{background:linear-gradient(90deg,#ff2bd6,#ffe600,#b6ff00,#00e5ff,#8a2bff,#ff2bd6) 0 0/200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none;animation:shim 2.4s linear infinite}
+html[data-look=poly] #big{background-image:linear-gradient(100deg,#ff6b6b,#ffd93d,#6bff95,#5ce1ff,#b388ff,#ff6bd6,#ff6b6b)}
+html[data-look] #big.pop{animation:pop .22s ease-out,shim 2.4s linear infinite}
+@keyframes shim{to{background-position:200% 0}}
+html[data-look] .seg button[aria-pressed=true]{background:linear-gradient(90deg,#ff2bd6,#ffe600,#00e5ff);color:#111}
+html[data-look=dopa] #stats b{color:#b6ff00}
+html[data-look=poly] #stats b{color:#c9f6ff}
+html[data-look] #top>button{background:#000000b3}
+html[data-look] #top{background:linear-gradient(#0009,#0000);padding-bottom:12px}
+html[data-look] #bottom{background:linear-gradient(#0000,#000c 15%)}
+html[data-look] #stats b{text-shadow:0 0 3px #000,0 1px 6px #000}
+html:has(.ov:not([hidden])) #big{animation-play-state:paused}
+html[data-look] #mbar{background:linear-gradient(90deg,#ff2bd6,#ffe600,#b6ff00,#00e5ff)}
 @media (orientation:landscape) and (max-height:500px){#legend,#meter,#sub{display:none}#stats{padding-top:6px}#stats b{font-size:22px}}
-@media (prefers-reduced-motion:reduce){#big.pop{animation:none}#legend li{transition:none}}
+@media (prefers-reduced-motion:reduce){#big.pop,html[data-look] #big,html[data-look] #big.pop{animation:none}#legend li{transition:none}}
 </style>
 </head>
 <body>
@@ -144,6 +157,8 @@ select{min-height:44px;font-size:16px;border-radius:10px;background:#26262f;bord
 <section class="ov" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheet-h">
   <div class="card">
     <h2 id="sheet-h" tabindex="-1">設定</h2>
+    <div class="row"><label for="look">見た目</label><select id="look"><option value="std">ふつう</option><option value="dopa">ドパミン（ネオン）</option><option value="poly">ポリクローム（虹色）</option></select></div>
+    <p class="note">ドパミンとポリクロームでは背景が動き、振り方ごとの色もそろえます。ポリクロームはスマホを傾けると虹色の光が流れます。</p>
     <div class="row"><label for="snd">音を出す</label><input type="checkbox" id="snd"></div>
     <div class="row"><label for="vol">音量</label><input type="range" id="vol" min="0" max="1" step="0.05"></div>
     <div class="row"><label for="sens">感度</label><input type="range" id="sens" min="0" max="1" step="0.05"></div>
@@ -177,8 +192,10 @@ const KNAME = {side: '左右', vert: '上下', thrust: '突き', twist: 'ひね�
 const NOTE_NAMES = ['ド','レ','ミ','ソ','ラ'];
 const SCALE = [0,2,4,7,9];
 const PRESETS = [['赤と白','#e60012','#ffffff'],['青と白','#0057b8','#ffffff'],['黄と黒','#ffd400','#111111'],['緑と白','#00a95c','#ffffff'],['橙と黒','#ff6a00','#111111'],['紫と金','#6a2c91','#d4af37']];
-const FXS = [['sweepH','横に流れる'],['sweepV','縦に流れる'],['ring','輪が広がる'],['rays','放射状'],['flash','光るだけ']];
-const COLS = [['c1','チーム色 1'],['c2','チーム色 2'],['white','白'],['note','音の高さの色'],['rainbow','カラフル']];
+const FXS = [['sweepH','横に流れる'],['sweepV','縦に流れる'],['ring','輪が広がる'],['rays','放射状'],['sparkle','キラキラ'],['flash','光るだけ']];
+const COLS = [['c1','チーム色 1'],['c2','チーム色 2'],['white','白'],['note','音の高さの色'],['rainbow','カラフル'],['dopa','ドパミン（ネオン）'],['poly','ポリクローム（虹色）']];
+const LOOKS = ['std', 'dopa', 'poly'];
+const DOPA = ['#ff2bd6', '#b6ff00', '#00e5ff', '#ffe600', '#8a2bff', '#ff7a00'];
 const DEF = {
   cheer: {
     side:   {on: true, snd: 'taiko',  fx: 'sweepH', col: 'c1'},
@@ -196,11 +213,13 @@ const DEF = {
 const clone = o => JSON.parse(JSON.stringify(o));
 
 /* ---------- settings ---------- */
-const S = {mode:'cheer', sound:true, vol:0.8, sens:0.5, flash:'mid', flashSet:false, vib:true, c1:'#e60012', c2:'#ffffff', cfg: clone(DEF)};
+const S = {mode:'cheer', sound:true, vol:0.8, sens:0.5, flash:'mid', flashSet:false, vib:true, c1:'#e60012', c2:'#ffffff', look:'std', lookAuto: {}, cfg: clone(DEF)};
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 let LIBM = null;   // filled once the sound library is defined below
 function tidy() {
   if (S.mode !== 'live') S.mode = 'cheer';
+  if (!LOOKS.includes(S.look)) S.look = 'std';
+  if (!S.lookAuto || typeof S.lookAuto !== 'object' || Array.isArray(S.lookAuto)) S.lookAuto = {};
   if (!(S.flash in FLASH_MUL)) S.flash = 'mid';
   if (!S.flashSet && RM.matches) S.flash = 'lo';
   for (const k of ['vol', 'sens']) if (!(S[k] >= 0 && S[k] <= 1)) S[k] = k === 'vol' ? 0.8 : 0.5;
@@ -244,14 +263,20 @@ const setStatus = () => { status.textContent = audioMsg || sensorMsg; };
 
 const noteMidi = i => 60 + Math.floor(i / 5) * 12 + SCALE[((i % 5) + 5) % 5];
 const noteHue = i => (i * 36) % 360;
+let lastDopa = -1;
 function colorOf(col) {
+  if (col === 'dopa') { let i = Math.floor(Math.random() * DOPA.length); if (i === lastDopa) i = (i + 1) % DOPA.length; lastDopa = i; return hex2rgb(DOPA[i]); }
+  if (col === 'poly') return hsl2rgb(Math.floor(Math.random() * 360), 1, 0.62);
   if (col === 'c1') return hex2rgb(S.c1);
   if (col === 'c2') return hex2rgb(S.c2);
   if (col === 'white') return [255, 255, 255];
   if (col === 'note') return hsl2rgb(noteHue(noteIdx), 1, 0.55);
   return hsl2rgb(Math.floor(Math.random() * 360), 1, 0.55);
 }
-const swatch = col => col === 'rainbow' ? 'conic-gradient(red,yellow,lime,cyan,blue,magenta,red)' : css(colorOf(col));
+const swatch = col => col === 'rainbow' ? 'conic-gradient(red,yellow,lime,cyan,blue,magenta,red)'
+  : col === 'dopa' ? `linear-gradient(90deg,${DOPA.join(',')})`
+  : col === 'poly' ? 'linear-gradient(135deg,#ff6b6b,#ffd93d,#6bff95,#5ce1ff,#b388ff,#ff6bd6)'
+  : css(colorOf(col));
 
 /* ---------- audio engine ---------- */
 let ac = null, master = null, noise = null, out = null;   // out: where new sounds connect (master or a phrase's bus)
@@ -457,28 +482,46 @@ const cv = $('fx'), cx = cv.getContext('2d');
 let W = 0, H = 0, running = false, lastT = 0;
 const fit = () => { const d = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = Math.round(W * d); cv.height = Math.round(H * d); cx.setTransform(d, 0, 0, d, 0, 0); kick(); };
 const fx = [];
-let flashA = 0, flashC = [255, 255, 255], glow = 0;
+let flashA = 0, flashC = [255, 255, 255], flashPoly = false, glow = 0;
+const parts = [];          // sparkle particles
+const tl = [0, 0];         // tilt (or pointer position) for the moving looks, about -1..1, eased toward tlT
+const tlT = [0, 0];
+let lookT = 0;             // last frame drawn only for the moving background
 const flashTimes = [];
 function kick() { if (!running) { running = true; lastT = performance.now(); requestAnimationFrame(draw); } }
 // returns true when this hit is over the 3-strong-flashes-per-second budget
-function flash(c, v) {
+function flash(c, v, poly = false) {
   const now = performance.now();
   while (flashTimes.length && now - flashTimes[0] > 1000) flashTimes.shift();
   const limited = flashTimes.length >= 3;
   let a = (0.45 + 0.55 * v) * FLASH_MUL[S.flash];
   if (limited) a = Math.min(a, FLASH_CAP[S.flash]); else flashTimes.push(now);
-  flashA = Math.max(flashA, a); flashC = c;
+  flashA = Math.max(flashA, a); flashC = c; flashPoly = poly;
   return limited;
 }
 function draw(t) {
   running = false;   // if anything below throws, the next kick() restarts the loop
   const dt = Math.min(0.1, Math.max(0, (t - lastT) / 1000)); lastT = t;
   const mul = FLASH_MUL[S.flash];
-  let base;
-  if (S.mode === 'live') base = mix(BG, hsl2rgb(noteHue(noteIdx), 1, 0.5), 0.32 + 0.25 * glow * mul);
-  else base = mix(BG, hex2rgb(S.c1), 0.16 + 0.2 * glow * mul);
-  cx.globalAlpha = 1; cx.fillStyle = css(base); cx.fillRect(0, 0, W, H);
-  if (flashA > 0.01) { cx.fillStyle = css(flashC, flashA); cx.fillRect(0, 0, W, H); }
+  const anim = S.look !== 'std' && !RM.matches && $('intro').hidden;
+  const busy = parts.length || fx.length || flashA > 0.01 || glow > 0.003;
+  // the background alone moves slowly: about 30 fps is enough and saves battery
+  if (anim && !busy && t - lookT < 33) { running = true; requestAnimationFrame(draw); return; }
+  lookT = t;
+  // ease the tilt so a swipe or a jerk never makes the whole screen jump in colour
+  const ek = 1 - Math.pow(0.02, dt);
+  for (let i = 0; i < 2; i++) tl[i] += Math.max(-0.03, Math.min(0.03, (tlT[i] - tl[i]) * ek));
+  cx.globalAlpha = 1;
+  if (S.look === 'std') {
+    let base;
+    if (S.mode === 'live') base = mix(BG, hsl2rgb(noteHue(noteIdx), 1, 0.5), 0.32 + 0.25 * glow * mul);
+    else base = mix(BG, hex2rgb(S.c1), 0.16 + 0.2 * glow * mul);
+    cx.fillStyle = css(base); cx.fillRect(0, 0, W, H);
+  } else drawLook(t, mul);
+  if (flashA > 0.01) {
+    if (flashPoly) { cx.globalAlpha = flashA; cx.fillStyle = rainbow(t); } else cx.fillStyle = css(flashC, flashA);
+    cx.fillRect(0, 0, W, H); cx.globalAlpha = 1;
+  }
   flashA *= Math.pow(0.002, dt);
   glow *= Math.pow(0.04, dt);
   for (let i = fx.length - 1; i >= 0; i--) {
@@ -486,7 +529,7 @@ function draw(t) {
     if (p >= 1) { fx.splice(i, 1); continue; }
     if (RM.matches) continue;     // reduced motion: no moving shapes, the colour flash is enough
     const a = Math.max(0, (1 - p) * (0.5 + 0.5 * e.v) * mul * e.m);
-    cx.fillStyle = cx.strokeStyle = css(e.c, a);
+    if (e.poly) { cx.globalAlpha = a; cx.fillStyle = cx.strokeStyle = rainbow(t); } else cx.fillStyle = cx.strokeStyle = css(e.c, a);
     if (e.k === 'sweepH') {
       const bw = W * 0.35, x = e.dir > 0 ? -bw + p * (W + bw) : W - p * (W + bw);
       cx.fillRect(x, 0, bw, H);
@@ -499,14 +542,82 @@ function draw(t) {
     } else if (e.k === 'rays') {
       // turns less than one gap between wedges, so each spot on screen is crossed at most once
       cx.save(); cx.translate(W / 2, H / 2); cx.rotate(e.dir * p * Math.PI / 8);
+      if (e.poly) {   // the shared rainbow is in screen space; the wedges are drawn around the centre
+        const g = cx.createLinearGradient(-W / 2, -H / 2, W / 2, H / 2), o = RM.matches ? 0 : (t * 0.06) % 360;
+        for (let k = 0; k <= 6; k++) g.addColorStop(k / 6, `hsl(${(o + k * 60) % 360},100%,62%)`);
+        cx.fillStyle = g;
+      }
       const R = Math.hypot(W, H);
       for (let s = 0; s < 8; s++) { cx.beginPath(); cx.moveTo(0, 0); cx.arc(0, 0, R, s * Math.PI / 4, s * Math.PI / 4 + Math.PI / 10); cx.closePath(); cx.fill(); }
       cx.restore();
     }
+    cx.globalAlpha = 1;
   }
-  if (fx.length || flashA > 0.01 || glow > 0.003) { running = true; requestAnimationFrame(draw); }
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const q = parts[i], age = Math.max(0, t - q.t0);
+    if (age >= q.life) { parts.splice(i, 1); continue; }
+    const a = 1 - age / q.life;
+    sparkle(q.x + q.vx * age, q.y + q.vy * age + 0.0003 * age * age, q.r * (0.5 + 0.5 * a), css(q.c, a));
+  }
+  if (anim || parts.length || fx.length || flashA > 0.01 || glow > 0.003) { running = true; requestAnimationFrame(draw); }
+}
+// a four-pointed sparkle
+function sparkle(x, y, r, fill) {
+  cx.fillStyle = fill; cx.beginPath();
+  cx.moveTo(x, y - r); cx.quadraticCurveTo(x, y, x + r, y); cx.quadraticCurveTo(x, y, x, y + r);
+  cx.quadraticCurveTo(x, y, x - r, y); cx.quadraticCurveTo(x, y, x, y - r); cx.fill();
+}
+function burst(col, n, v) {
+  if (RM.matches || !W) return;
+  for (let i = 0; i < n; i++) {
+    const ang = Math.random() * Math.PI * 2, sp = (0.12 + Math.random() * 0.45) * (0.6 + v);
+    parts.push({x: W / 2 + (Math.random() - 0.5) * W * 0.4, y: H / 2 + (Math.random() - 0.5) * H * 0.25,
+      vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 0.12, r: 5 + Math.random() * 10,
+      c: col === 'rainbow' ? hsl2rgb(Math.random() * 360, 1, 0.65) : colorOf(col), t0: performance.now(), life: 650 + Math.random() * 550});
+  }
+  if (parts.length > 400) parts.splice(0, parts.length - 400);
+}
+// one rainbow gradient per frame, shared by flashes and shapes in the polychrome colour
+let rgT = -1, rgG = null;
+function rainbow(t) {
+  if (rgT !== t || !rgG) {
+    rgT = t;
+    const g = cx.createLinearGradient(0, 0, W, H), o = RM.matches ? 0 : (t * 0.06 + tl[0] * 90) % 360;
+    for (let k = 0; k <= 6; k++) g.addColorStop(k / 6, `hsl(${((o + k * 60) % 360 + 360) % 360},100%,62%)`);
+    rgG = g;
+  }
+  return rgG;
+}
+// moving backgrounds for the ドパミン and ポリクローム looks
+function drawLook(t, mul) {
+  const tm = RM.matches ? 0 : t, R = Math.hypot(W, H);
+  const tx = RM.matches ? 0 : tl[0], ty = RM.matches ? 0 : tl[1];
+  if (S.look === 'dopa') {
+    const n = DOPA.length, bw = Math.max(48, R / 10), K = Math.ceil(R / bw) + n;
+    const off = ((tm * 0.03 + tx * 60) % (bw * n) + bw * n) % (bw * n);
+    cx.save(); cx.translate(W / 2, H / 2); cx.rotate(-0.6 + tx * 0.12);
+    for (let i = -K; i <= K; i++) { cx.fillStyle = DOPA[((i % n) + n) % n]; cx.fillRect(i * bw + off - bw * n, -R, bw + 1, 2 * R); }
+    cx.restore();
+  } else {
+    // iridescent swirl whose centre and angle follow the tilt, like a holographic card
+    const px = W * (0.5 + tx * 0.35), py = H * (0.5 + ty * 0.25), a0 = tm * 0.00025 + tx * 1.5;
+    let g;
+    if (cx.createConicGradient) { g = cx.createConicGradient(a0, px, py); for (let k = 0; k <= 12; k++) g.addColorStop(k / 12, `hsl(${k * 30},100%,62%)`); }
+    else { g = cx.createLinearGradient(0, 0, W, H); for (let k = 0; k <= 6; k++) g.addColorStop(k / 6, `hsl(${k * 60},100%,62%)`); }
+    cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    const sh = ((tm * 0.00008 + ty * 0.3) % 1 + 1) % 1, lg = cx.createLinearGradient(0, H, W, 0);
+    for (let k = 0; k <= 10; k++) lg.addColorStop(k / 10, `hsla(${(k * 72 + sh * 360) % 360},100%,72%,${k % 2 ? 0 : 0.35})`);
+    cx.fillStyle = lg; cx.fillRect(0, 0, W, H);
+    const s = 0.5 + (tx - ty) * 0.4, sg = cx.createLinearGradient(0, 0, W, H);
+    [[s - 0.12, 0], [s, 0.4], [s + 0.12, 0]].forEach(([p, a]) => sg.addColorStop(Math.min(1, Math.max(0, p)), `rgba(255,255,255,${a})`));
+    cx.fillStyle = sg; cx.fillRect(0, 0, W, H);
+  }
+  // keep the text readable: darken, a little less right after a hit
+  const dark = S.look === 'dopa' ? 0.34 : 0.44;
+  cx.fillStyle = `rgba(11,11,18,${Math.max(0.25, dark - 0.22 * glow * mul)})`; cx.fillRect(0, 0, W, H);
 }
 const roFx = new ResizeObserver(fit); roFx.observe(cv);
+RM.addEventListener?.('change', kick);
 
 /* ---------- HUD ---------- */
 const big = $('big'), sub = $('sub');
@@ -522,12 +633,32 @@ function renderDemo() {
   $('demo').innerHTML = KINDS.map(k => `<div><b>${KNAME[k]}</b>${nmOf(S.cfg.cheer[k])}<small>${nmOf(S.cfg.live[k])}</small></div>`).join('');
 }
 const noteLabel = () => NOTE_NAMES[((noteIdx % 5) + 5) % 5] + '♪';
+function setAcc() {
+  const acc = S.look === 'dopa' ? '#ff2bd6' : S.look === 'poly' ? '#b388ff' : S.mode === 'live' ? '#7cf3ff' : '#ffd34d';
+  document.documentElement.style.setProperty('--acc', acc);
+}
+function applyLook() {
+  if (S.look === 'std') document.documentElement.removeAttribute('data-look'); else document.documentElement.dataset.look = S.look;
+  setAcc(); kick();
+}
+// switching looks recolours the gestures that still have the previous look's colour
+// (only colours the look switch itself set, or untouched defaults; a colour the person picked stays)
+const lookCol = (look, m, k) => look === 'dopa' ? 'dopa' : look === 'poly' ? 'poly' : DEF[m][k].col;
+function relook(a, b) {
+  for (const m of ['cheer', 'live']) for (const k of KINDS) {
+    const c = S.cfg[m][k], key = m + '.' + k;
+    const auto = S.lookAuto[key] || (a === 'std' && c.col === DEF[m][k].col);
+    if (!auto) continue;
+    c.col = lookCol(b, m, k);
+    if (b === 'std') delete S.lookAuto[key]; else S.lookAuto[key] = true;
+  }
+}
 function setMode(m) {
   stopPhrase();
   S.mode = m; save();
   $('m-cheer').setAttribute('aria-pressed', m === 'cheer');
   $('m-live').setAttribute('aria-pressed', m === 'live');
-  document.documentElement.style.setProperty('--acc', m === 'live' ? '#7cf3ff' : '#ffd34d');
+  setAcc();
   renderLegend();
   if (!$('sheet').hidden) renderCfg();
   big.textContent = m === 'live' ? noteLabel() : '振って!';
@@ -577,7 +708,7 @@ function schedulePulses(kind, v, r) {
   r.beats.filter(o => o > 0).forEach(o => setTimeout(() => {
     if (!s.one && (!cur || cur.id !== id)) return;
     // pulses stay at the capped level, so they never use the 3-strong-flashes budget meant for real shakes
-    flashA = Math.max(flashA, FLASH_CAP[S.flash]); flashC = colorOf(C(kind).col);
+    flashA = Math.max(flashA, FLASH_CAP[S.flash]); flashC = colorOf(C(kind).col); flashPoly = C(kind).col === 'poly';
     glow = Math.min(1, glow + 0.12);
     kick();
   }, o * 1000));
@@ -590,9 +721,12 @@ function fire(kind, v, dir = 1, force = false) {
   const col = colorOf(c.col);
   const r = playHit(kind, v);
   if (r) schedulePulses(kind, v, r);
-  const limited = flash(col, v);
+  const poly = c.col === 'poly';
+  const limited = flash(col, v, poly);
   glow = Math.min(1, glow + (limited ? 0.05 : 0.4 + 0.4 * v));
-  if (c.fx !== 'flash') fx.push({k: c.fx, v, c: col, m: limited ? 0.2 : 1, dir: dir < 0 ? -1 : 1, t0: now, dur: c.fx === 'rays' ? 600 : 450});
+  if (c.fx === 'sparkle') burst(c.col, Math.round((30 + 30 * v) * (limited ? 0.5 : 1)), v);
+  else if (S.look !== 'std') burst(c.col, limited ? 5 : 12, v);
+  if (c.fx !== 'flash' && c.fx !== 'sparkle') fx.push({k: c.fx, v, c: col, poly, m: limited ? 0.2 : 1, dir: dir < 0 ? -1 : 1, t0: now, dur: c.fx === 'rays' ? 600 : 450});
   if (fx.length > 24) fx.shift();
   showHit(kind, v);
   updateTempo(now);
@@ -625,6 +759,8 @@ function onMotion(e) {
     const k = haveA ? 0.3 : 0.08;
     for (let i = 0; i < 3; i++) grav[i] += (gs[i] - grav[i]) * k;
     lin = haveA ? [a.x, a.y, a.z] : [g.x - grav[0], g.y - grav[1], g.z - grav[2]];
+    const gn = Math.hypot(grav[0], grav[1], grav[2]) || 1;
+    tlT[0] = grav[0] / gn; tlT[1] = grav[2] / gn;
   } else lin = [a.x, a.y, a.z];
   const linMag = Math.hypot(lin[0], lin[1], lin[2]);
   const th = thresh();
@@ -690,6 +826,7 @@ stage.addEventListener('pointerdown', e => {
   ptr = {x: e.clientX, y: e.clientY, t: performance.now(), path: 0, lx: e.clientX, ly: e.clientY};
   if (!sensorLive) { const ni = Math.max(0, Math.min(9, Math.round((1 - e.clientY / (H || innerHeight)) * 9))); if (ni !== noteIdx) { noteIdx = ni; noteChanged(); } }
 });
+stage.addEventListener('pointermove', e => { if (!sensorLive && W) { tlT[0] = e.clientX / W * 2 - 1; tlT[1] = e.clientY / H * 2 - 1; } });
 stage.addEventListener('pointermove', e => {
   if (!ptr) return;
   ptr.path += Math.hypot(e.clientX - ptr.lx, e.clientY - ptr.ly); ptr.lx = e.clientX; ptr.ly = e.clientY;
@@ -749,7 +886,7 @@ $('go').addEventListener('click', () => {
   initAudio();
   // requestPermission must be the first async call inside the tap
   const p = needPerm() ? DeviceMotionEvent.requestPermission().catch(() => 'denied') : Promise.resolve('granted');
-  $('intro').hidden = true; setInert(false);
+  $('intro').hidden = true; setInert(false); kick();
   keepAwake();
   stage.focus({preventScroll: true});
   p.then(perm => {
@@ -766,15 +903,17 @@ $('perm').addEventListener('click', () => {
 });
 
 /* ---------- settings sheet ---------- */
-const fields = ['snd', 'vol', 'sens', 'flash', 'vib', 'c1', 'c2'];
-const keyOf = {snd: 'sound', vol: 'vol', sens: 'sens', flash: 'flash', vib: 'vib', c1: 'c1', c2: 'c2'};
+const fields = ['look', 'snd', 'vol', 'sens', 'flash', 'vib', 'c1', 'c2'];
+const keyOf = {look: 'look', snd: 'sound', vol: 'vol', sens: 'sens', flash: 'flash', vib: 'vib', c1: 'c1', c2: 'c2'};
 function fillForm() {
   for (const id of fields) { const el = $(id), v = S[keyOf[id]]; if (el.type === 'checkbox') el.checked = !!v; else el.value = v; }
 }
 function applyColors() { document.documentElement.style.setProperty('--c1', S.c1); }
 function readField(id) {
   const el = $(id);
+  const prev = S[keyOf[id]];
   S[keyOf[id]] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.value;
+  if (id === 'look' && prev !== S.look) { relook(prev, S.look); applyLook(); renderCfg(); }
   if (id === 'flash') S.flashSet = true;
   if (master) master.gain.value = S.vol;
   if (id === 'snd') { if (S.sound) initAudio(); else stopPhrase(); audioMsg = ''; setStatus(); }
@@ -812,6 +951,7 @@ $('gcfg').addEventListener('change', e => {
   const [, field, k] = m, c = C(k);
   if (field === 'on') { c.on = e.target.checked; $('g-' + k).classList.toggle('off', !c.on); }
   else c[field] = e.target.value;
+  if (field === 'col') delete S.lookAuto[S.mode + '.' + k];   // the person's own choice
   if (field === 'snd') stopPhrase();
   save(); renderLegend(); renderDemo();
 });
@@ -827,6 +967,10 @@ $('gcfg').addEventListener('click', e => {
 });
 $('reset').addEventListener('click', () => {
   S.cfg[S.mode] = clone(DEF[S.mode]); stopPhrase();
+  for (const k of KINDS) {
+    delete S.lookAuto[S.mode + '.' + k];
+    if (S.look !== 'std') { S.cfg[S.mode][k].col = lookCol(S.look, S.mode, k); S.lookAuto[S.mode + '.' + k] = true; }
+  }
   save(); renderCfg(); renderLegend(); renderDemo();
 });
 function openSheet() { fillForm(); renderCfg(); const sh = $('sheet'); sh.hidden = false; sh.scrollTop = 0; setInert(true); $('sheet-h').focus({preventScroll: true}); }
@@ -853,7 +997,7 @@ if (fsEl.requestFullscreen || fsEl.webkitRequestFullscreen) {
 const hot = window.claude?.hot;
 const boot = d => {
   if (d && typeof d === 'object') Object.assign(S, d);
-  tidy(); fillForm(); applyColors(); renderDemo();
+  tidy(); fillForm(); applyColors(); applyLook(); renderDemo();
   setMode(S.mode);
   if (!$('intro').hidden) { setInert(true); $('go').focus(); }
 };
